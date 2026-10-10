@@ -56,7 +56,7 @@
   const LETTER = { rat: "R", cat: "C", dog: "D", wolf: "W", leopard: "P", tiger: "T", lion: "L", elephant: "E" };
 
   function render(opts) {
-    const o = Object.assign({ yaw: 34, pitch: 50, scale: 64, flip: false, pieces: [], seed: 7, background: true, animate: true, croc: true }, opts || {});
+    const o = Object.assign({ yaw: 34, pitch: 50, scale: 64, flip: false, pieces: [], seed: 7, background: true, animate: true, croc: true, crocTempo: 1 }, opts || {});
     const th = o.yaw * Math.PI / 180, ph = o.pitch * Math.PI / 180;
     const cs = Math.cos(th), sn = Math.sin(th), sp = Math.sin(ph), cp = Math.cos(ph), S = o.scale;
 
@@ -651,60 +651,148 @@
       lo.pop(); up.pop();
       return lo.concat(up);
     })();
-    let croc = "";
+    let croc = "", crocDefs = "";
     if (A && o.croc !== false) {
-      const Wz = HW + 0.01, vC = 4.5, uW = 1.6, uE = 5.4, T = 26;
-      const eW = P(uW, vC, Wz), eE = P(uE, vC, Wz);
-      const dx = r1(eE[0] - eW[0]), dy = r1(eE[1] - eW[1]);
-      // Only the top of the head shows. Flat parts are drawn on the water in cell units (head points +x);
-      // the body is just a dark murky shape under the surface.
-      const snout = "M-0.13 -0.1 C-0.04 -0.105 0.16 -0.058 0.29 -0.052 Q0.4 -0.05 0.4 0 Q0.4 0.05 0.29 0.052 C0.16 0.058 -0.04 0.105 -0.13 0.1";
-      const ring = ph => '<ellipse cx="0.12" cy="0" rx="0.26" ry="0.14" fill="none" stroke="#fff" stroke-width="0.012" opacity="0.5">' +
-        anim("rx", "0.26;0.52", 2.2, ph) + anim("ry", "0.14;0.28", 2.2, ph) + anim("opacity", "0.55;0", 2.2, ph) + "</ellipse>";
-      let bumps = "";
-      [-0.18, -0.25, -0.32].forEach((x, i) => { [-1, 1].forEach(sd => { bumps += '<circle cx="' + x + '" cy="' + f2(sd * (0.045 - i * 0.008)) + '" r="' + f2(0.02 - i * 0.003) + '" fill="#2f4a25" stroke="#16240f" stroke-width="0.008"/>'; }); });
-      const flat =
-        '<path d="M0.05 -0.1 C-0.15 -0.15 -0.45 -0.12 -0.85 -0.02 C-0.45 0.12 -0.15 0.15 0.05 0.1 Z" fill="#06303a" opacity="0.3"/>' +
-        '<path d="M0.02 -0.07 C-0.2 -0.1 -0.4 -0.08 -0.62 -0.01 C-0.4 0.08 -0.2 0.1 0.02 0.07 Z" fill="#06303a" opacity="0.3"/>' +
-        ring(0) + ring(1.1) +
-        '<path d="M-0.05 -0.09 L-0.5 -0.2 M-0.05 0.09 L-0.5 0.2" stroke="#fff" stroke-width="0.014" opacity="0.4" fill="none" stroke-linecap="round"/>' +
-        bumps +
-        '<path d="' + snout + ' Q-0.18 0 -0.13 -0.1 Z" fill="#3c5a30" stroke="#1d3016" stroke-width="0.012" stroke-linejoin="round"/>' +
-        '<path d="M-0.08 0 L0.33 0" stroke="#5f8548" stroke-width="0.035" stroke-linecap="round" opacity="0.55"/>' +
-        '<path d="' + snout + '" fill="none" stroke="#fff" stroke-width="0.012" opacity="0.65"/>' +
-        '<circle cx="0.37" cy="-0.02" r="0.014" fill="#16240f"/><circle cx="0.37" cy="0.02" r="0.014" fill="#16240f"/>';
-      // raised eyes, in screen space so they pop up out of the water
-      const eyes = (u0, dir) => [-1, 1].map((sd, i) => {
-        const p = P(u0 + dir * 0.03, vC + sd * 0.075, Wz + 0.02), r = S * 0.034, x = r1(p[0]), y = r1(p[1]);
-        return '<g>' +
-          '<ellipse cx="' + x + '" cy="' + r1(p[1] + r * 0.55) + '" rx="' + r1(r * 1.5) + '" ry="' + r1(r * 0.55) + '" fill="none" stroke="#fff" stroke-width="1" opacity="0.6"/>' +
-          '<circle cx="' + x + '" cy="' + y + '" r="' + r1(r) + '" fill="#4a6b38" stroke="#1d3016" stroke-width="1.2"/>' +
-          '<path d="M' + r1(p[0] - r) + " " + r1(p[1] - r * 0.15) + " Q" + x + " " + r1(p[1] - r * 1.25) + " " + r1(p[0] + r) + " " + r1(p[1] - r * 0.15) + '" fill="none" stroke="#1d3016" stroke-width="1.6" stroke-linecap="round"/>' +
-          '<circle cx="' + x + '" cy="' + r1(p[1] - r * 0.1) + '" r="' + r1(r * 0.62) + '" fill="#e8d84a" stroke="#5b4a10" stroke-width="0.8"/>' +
-          '<ellipse cx="' + x + '" cy="' + r1(p[1] - r * 0.1) + '" rx="' + r1(r * 0.14) + '" ry="' + r1(r * 0.5) + '" fill="#101208"/>' +
-          '<circle cx="' + r1(p[0] + r * 0.25) + '" cy="' + r1(p[1] - r * 0.45) + '" r="' + r1(r * 0.16) + '" fill="#fff" opacity="0.85">' + anim("opacity", "0.9;0.2;0.9", 1.8 + i * 0.4, i) + "</circle></g>";
-      }).join("");
-      // surfacing and sinking: fractions of one leg, with the opacity at each
-      const fr = [0, 0.06, 0.1, 0.16, 0.28, 0.33, 0.4, 0.52, 0.6, 0.7, 0.76, 0.86, 0.94, 1];
-      const op = [0, 0.9, 0.15, 0.9, 0.9, 0, 0.85, 0.85, 0.1, 0.9, 0.9, 0.2, 0.8, 0];
-      const flick = (t0, t1) => {
-        const kt = [], vv = [];
-        if (t0 > 0) { kt.push(0); vv.push(0); }
-        fr.forEach((f, i) => { kt.push(f2(t0 + f * (t1 - t0))); vv.push(op[i]); });
-        if (t1 < 1) { kt.push(1); vv.push(0); }
-        return '<animate attributeName="opacity" values="' + vv.join(";") + '" keyTimes="' + kt.join(";") + '" dur="' + T + 's" repeatCount="indefinite"/>';
+      // ---- the crocodile: only the top of its head ever shows (eyes, nostrils, snout). It patrols slowly east under the
+      // bridge, rests, then comes back west; it keeps rising, sinking to its eyes and vanishing, with slow fades.
+      const Wz = HW + 0.01, vC = 4.5, K = 1.12;   // K = overall size of the head
+      const TEMPO = Math.max(0.3, +o.crocTempo || 1);               // opts.crocTempo: 1 = default, 2 = twice as slow
+      const CROSS = 22 * TEMPO, PAUSE = 4 * TEMPO, T = 2 * (CROSS + PAUSE);   // seconds (one crossing, rest at each end, whole cycle)
+      const f3 = n => Math.round(n * 1000) / 1000;
+      const cr = rng(o.seed * 91 + 17);
+      // when it is up: 0 = hidden, 1 = eyes and nostrils only, 2 = whole top of the head
+      const SPEC_E = [[0, 0], [0.5, 0], [2, 1], [3, 1], [4.5, 2], [8.5, 2], [10, 1], [12.5, 1], [14.5, 2], [18.5, 2], [20.2, 1], [22, 0]];
+      const SPEC_W = [[0, 0], [0.5, 0], [1.8, 1], [2.8, 1], [4, 2], [8, 2], [9.5, 1], [12.5, 1], [14, 2], [18.2, 2], [19.8, 1], [20.2, 1], [22, 0]];
+      const timeline = (t0, spec) => {
+        const kf = [[0, 0]];
+        spec.forEach(s => { const t = t0 + s[0] * TEMPO; if (t > kf[kf.length - 1][0] + 1e-6) kf.push([t, s[1]]); else kf[kf.length - 1][1] = s[1]; });
+        if (kf[kf.length - 1][0] < T - 1e-6) kf.push([T, 0]); else kf[kf.length - 1][1] = 0;
+        return kf;
       };
-      const east = '<g opacity="0"><animateTransform attributeName="transform" type="translate" values="0 0;' + dx + " " + dy + ";" + dx + " " + dy +
-        '" keyTimes="0;0.4;1" dur="' + T + 's" repeatCount="indefinite"/>' + flick(0, 0.4) +
-        driftG(0, 1.4, 1.7, 0, decal(uW, vC, Wz, flat) + eyes(uW, 1)) + "</g>";
-      const west = '<g opacity="0"><animateTransform attributeName="transform" type="translate" values="0 0;0 0;' + (-dx) + " " + (-dy) + ";" + (-dx) + " " + (-dy) +
-        '" keyTimes="0;0.5;0.9;1" dur="' + T + 's" repeatCount="indefinite"/>' + flick(0.5, 0.9) +
-        driftG(0, 1.4, 1.7, 0.6, decal(uE, vC, Wz, '<g transform="scale(-1 1)">' + flat + "</g>") + eyes(uE, -1)) + "</g>";
-      croc = '<g pointer-events="none" clip-path="url(#ctIsoNoBridge)">' + east + west + "</g>";
+      const SPL = "0.45 0 0.55 1";
+      const tAttr = kf => 'keyTimes="' + kf.map(k => f3(k[0] / T)).join(";") + '" calcMode="spline" keySplines="' + kf.slice(1).map(() => SPL).join(";") + '" dur="' + T + 's" repeatCount="indefinite"';
+      const stateAnim = (attr, kf, map) => '<animate attributeName="' + attr + '" values="' + kf.map(k => map[k[1]]).join(";") + '" ' + tAttr(kf) + "/>";
+      const stateMove = (kf, map) => '<animateTransform attributeName="transform" type="translate" values="' + kf.map(k => map[k[1]]).join(";") + '" ' + tAttr(kf) + "/>";
+
+      // smooth curve through points (Catmull-Rom -> cubic Bezier), in cell units
+      const crPath = (q, closed) => {
+        const n = q.length, at = i => closed ? q[(i + n) % n] : q[Math.max(0, Math.min(n - 1, i))];
+        let d = "M" + f3(q[0][0]) + " " + f3(q[0][1]);
+        for (let i = 0; i < (closed ? n : n - 1); i++) {
+          const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+          d += " C" + f3(p1[0] + (p2[0] - p0[0]) / 6) + " " + f3(p1[1] + (p2[1] - p0[1]) / 6) + " " + f3(p2[0] - (p3[0] - p1[0]) / 6) + " " + f3(p2[1] - (p3[1] - p1[1]) / 6) + " " + f3(p2[0]) + " " + f3(p2[1]);
+        }
+        return d + (closed ? " Z" : "");
+      };
+      // head outline seen from above, x = along the swimming direction, value = half width (cells)
+      const prof = [[0.52, 0], [0.512, 0.036], [0.492, 0.062], [0.462, 0.08], [0.428, 0.087], [0.394, 0.077], [0.355, 0.065], [0.3, 0.059], [0.24, 0.058],
+                    [0.18, 0.062], [0.12, 0.07], [0.06, 0.082], [0, 0.1], [-0.05, 0.116], [-0.1, 0.127], [-0.15, 0.13], [-0.205, 0.122], [-0.26, 0.106]];
+      const outline = prof.concat(prof.slice(1).reverse().map(p => [p[0], -p[1]]));
+      const outlineD = crPath(outline, true);
+      const widthAt = x => { for (let i = 1; i < prof.length; i++) if (x >= prof[i][0]) { const a = prof[i - 1], b = prof[i]; return a[1] + (b[1] - a[1]) * (a[0] - x) / (a[0] - b[0]); } return prof[prof.length - 1][1]; };
+
+      const sinkPx = r1(S * 0.14);
+      crocDefs =
+        '<linearGradient id="ctIsoCrocSkin" gradientUnits="userSpaceOnUse" x1="0" y1="-0.15" x2="0" y2="0.15"><stop offset="0" stop-color="#3a4924"/><stop offset="0.2" stop-color="#6b7c3c"/><stop offset="0.45" stop-color="#76884a"/><stop offset="0.72" stop-color="#4a5a2b"/><stop offset="1" stop-color="#212a14"/></linearGradient>' +
+        '<linearGradient id="ctIsoCrocWake" gradientUnits="userSpaceOnUse" x1="-0.1" y1="0" x2="-0.85" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+        '<radialGradient id="ctIsoCrocDome" cx="0.34" cy="0.24" r="1"><stop offset="0" stop-color="#d4e48e"/><stop offset="0.45" stop-color="#8fa254"/><stop offset="1" stop-color="#3a4922"/></radialGradient>' +
+        '<radialGradient id="ctIsoCrocIris" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#fff6b0"/><stop offset="0.5" stop-color="#e6bb2e"/><stop offset="1" stop-color="#7d4f0c"/></radialGradient>' +
+        '<filter id="ctIsoCrocBlur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="0.02"/></filter>' +
+        '<clipPath id="ctIsoCrocClip"><rect x="-40" y="-90" width="80" height="' + r1(90 + S * 0.04) + '"/></clipPath>';
+
+      // ---- raised bumps (drawn upright in screen space so they stand out of the water)
+      const domePath = (r, h) => "M" + r1(-r) + " 0 C" + r1(-r) + " " + r1(-h * 1.35) + " " + r1(r) + " " + r1(-h * 1.35) + " " + r1(r) + " 0 Z";
+      const eyeBump = () => {
+        const r = S * 0.064 * K, h = r * 1.0, ix = r1(r * 0.08), iy = r1(-h * 0.62);
+        return '<ellipse rx="' + r1(r) + '" ry="' + r1(r * sp * 0.95) + '" fill="#26331a"/>' +
+          '<path d="' + domePath(r, h) + '" fill="url(#ctIsoCrocDome)" stroke="#121a0a" stroke-width="0.9" stroke-linejoin="round"/>' +
+          '<ellipse cx="' + ix + '" cy="' + iy + '" rx="' + r1(r * 0.55) + '" ry="' + r1(r * 0.45) + '" fill="url(#ctIsoCrocIris)" stroke="#2c2008" stroke-width="0.6"/>' +
+          '<ellipse cx="' + ix + '" cy="' + iy + '" rx="' + r1(r * 0.09) + '" ry="' + r1(r * 0.4) + '" fill="#0b0c07"/>' +
+          '<path d="M' + r1(r * 0.08 - r * 0.66) + " " + r1(-h * 0.5) + " Q" + ix + " " + r1(-h * 1.15) + " " + r1(r * 0.08 + r * 0.66) + " " + r1(-h * 0.5) + '" fill="none" stroke="#121a0a" stroke-width="1.7" stroke-linecap="round"/>' +
+          '<path d="M' + r1(-r * 0.7) + " " + r1(-h * 0.55) + " Q" + r1(-r * 0.45) + " " + r1(-h * 1.0) + " " + r1(r * 0.1) + " " + r1(-h * 1.0) + '" fill="none" stroke="#f4ffd0" stroke-width="0.8" stroke-linecap="round" opacity="0.35"/>' +
+          '<circle cx="' + r1(r * 0.08 - r * 0.2) + '" cy="' + r1(-h * 0.62 - r * 0.12) + '" r="' + r1(r * 0.12) + '" fill="#fff" opacity="0.95"/>';
+      };
+      const bossBump = () => {
+        const r = S * 0.054 * K, h = r * 0.8;
+        return '<ellipse rx="' + r1(r) + '" ry="' + r1(r * sp * 0.95) + '" fill="#26331a"/>' +
+          '<path d="' + domePath(r, h) + '" fill="url(#ctIsoCrocDome)" stroke="#121a0a" stroke-width="0.9" stroke-linejoin="round"/>' +
+          [-1, 1].map(sd => '<ellipse cx="' + r1(sd * r * 0.38) + '" cy="' + r1(-h * 0.72) + '" rx="' + r1(r * 0.26) + '" ry="' + r1(r * 0.15) + '" fill="#0b0f07" stroke="#8a9a56" stroke-width="0.5"/>').join("") +
+          '<path d="M' + r1(-r * 0.6) + " " + r1(-h * 0.5) + " Q" + r1(-r * 0.3) + " " + r1(-h * 1.0) + " " + r1(r * 0.1) + " " + r1(-h * 1.0) + '" fill="none" stroke="#f4ffd0" stroke-width="0.8" stroke-linecap="round" opacity="0.3"/>';
+      };
+
+      const crocInstance = (dir, t0, spec, uS, uF) => {
+        const a = P(uS, vC, Wz), b = P(uF, vC, Wz), dx = r1(b[0] - a[0]), dy = r1(b[1] - a[1]);
+        const kf = timeline(t0, spec);
+        const sd = (map) => stateAnim("opacity", kf, map);
+        const grp = (map, inner) => '<g opacity="0">' + sd(map) + inner + "</g>";
+
+        // water: dark murk under the head, ripples, bow wave and a thin wake
+        const murk = grp({ 0: 0, 1: 0.3, 2: 0.22 }, '<path d="' + outlineD + '" transform="translate(-0.04 0.012) scale(1.3 1.5)" fill="#04222e" filter="url(#ctIsoCrocBlur)"/>');
+        const ring = (cx, r0, r1v, dur, begin, w) => '<circle cx="' + cx + '" cy="0" r="' + r0 + '" fill="none" stroke="#f2fdff" stroke-width="' + w + '" opacity="0">' +
+          anim("r", r0 + ";" + r1v, dur, begin) + anim("opacity", "0;0.55;0", dur, begin, ' keyTimes="0;0.25;1"') + "</circle>";
+        const rings = grp({ 0: 0, 1: 1, 2: 1 }, ring(0.05, 0.2, 0.55, 4.2, 0, 0.011) + ring(0.05, 0.2, 0.55, 4.2, 2.1, 0.011));
+        const wake = grp({ 0: 0, 1: 0.5, 2: 0.9 },
+          '<path d="M-0.1 -0.1 L-0.78 -0.36 M-0.1 0.1 L-0.78 0.36" stroke="url(#ctIsoCrocWake)" stroke-width="0.012" fill="none" stroke-linecap="round" stroke-dasharray="0.05 0.035">' + anim("stroke-dashoffset", "0;-0.17", 3.6, 0) + "</path>" +
+          '<path d="M0.385 -0.11 Q0.45 0 0.385 0.11" stroke="#f2fdff" stroke-width="0.012" fill="none" stroke-linecap="round" opacity="0.5"/>');
+
+        // skin
+        const lip = s => { const pp = prof.filter(p => p[0] <= 0.5 && p[0] >= 0.05).map(p => [p[0], s * (p[1] - 0.008)]); const d = crPath(pp, false);
+          return '<path d="' + d + '" fill="none" stroke="#efe6b8" stroke-width="0.016" stroke-linecap="round" stroke-dasharray="0.014 0.022" opacity="0.7"/><path d="' + d + '" fill="none" stroke="#cfc48f" stroke-width="0.006" opacity="0.55"/>'; };
+        const orbit = s => '<ellipse cx="-0.045" cy="' + f3(s * 0.092) + '" rx="0.06" ry="0.052" fill="url(#ctIsoCrocSkin)" stroke="#121a0a" stroke-opacity="0.5" stroke-width="0.007"/>';
+        const brow = s => '<path d="M-0.03 ' + f3(s * 0.066) + " Q0.06 " + f3(s * 0.052) + " 0.16 " + f3(s * 0.05) + '" fill="none" stroke="#101808" stroke-width="0.012" stroke-linecap="round" opacity="0.5"/>' +
+          '<path d="M-0.03 ' + f3(s * 0.058) + " Q0.06 " + f3(s * 0.044) + " 0.16 " + f3(s * 0.042) + '" fill="none" stroke="#a9ba6c" stroke-width="0.009" stroke-linecap="round" opacity="0.5"/>';
+        let blotch = "", bumps = "";
+        for (let i = 0; i < 12; i++) {
+          const x = -0.2 + cr() * 0.6, w = widthAt(x), y = (cr() * 2 - 1) * w * 0.6;
+          blotch += '<ellipse cx="' + f3(x) + '" cy="' + f3(y) + '" rx="' + f3(0.022 + cr() * 0.03) + '" ry="' + f3(0.014 + cr() * 0.02) + '" fill="#1b2410" opacity="0.28" transform="rotate(' + Math.round(cr() * 60 - 30) + " " + f3(x) + " " + f3(y) + ')"/>';
+        }
+        for (let i = 0; i < 70; i++) {
+          const x = -0.24 + cr() * 0.72, w = widthAt(x), y = (cr() * 2 - 1) * w * 0.82, q = 0.007 + cr() * 0.011;
+          bumps += '<ellipse cx="' + f3(x) + '" cy="' + f3(y) + '" rx="' + f3(q) + '" ry="' + f3(q * 0.8) + '" fill="#141b0b" opacity="0.42"/>' +
+                   '<ellipse cx="' + f3(x - 0.003) + '" cy="' + f3(y - 0.0035) + '" rx="' + f3(q * 0.55) + '" ry="' + f3(q * 0.4) + '" fill="#c4d384" opacity="0.45"/>';
+        }
+        let scutes = "";
+        [[-0.17, 0.034], [-0.17, -0.034], [-0.205, 0.036], [-0.205, -0.036], [-0.24, 0.036], [-0.24, -0.036], [-0.2, 0.085], [-0.2, -0.085]].forEach(q => {
+          scutes += '<rect x="' + f3(q[0] - 0.016) + '" y="' + f3(q[1] - 0.012) + '" width="0.032" height="0.024" rx="0.006" fill="#4d5f2d" stroke="#121a0a" stroke-width="0.005" stroke-opacity="0.6"/>' +
+                    '<path d="M' + f3(q[0] - 0.01) + " " + f3(q[1]) + " L" + f3(q[0] + 0.01) + " " + f3(q[1]) + '" stroke="#b4c576" stroke-width="0.005" opacity="0.6"/>';
+        });
+        const ears = [-1, 1].map(s => '<path d="M-0.13 ' + f3(s * 0.1) + " l0.034 " + f3(s * 0.004) + '" stroke="#0c1207" stroke-width="0.009" stroke-linecap="round"/>').join("");
+        const shine = '<path d="M0.5 -0.008 C0.38 -0.014 0.2 -0.014 0.05 -0.026" stroke="#dbe9b0" stroke-width="0.016" stroke-linecap="round" fill="none" opacity="0.28"/>' +
+          '<ellipse cx="0.02" cy="-0.06" rx="0.05" ry="0.011" fill="#fff" opacity="0.22" transform="rotate(-8 0.02 -0.06)"/>' +
+          '<ellipse cx="0.3" cy="-0.034" rx="0.05" ry="0.008" fill="#fff" opacity="0.22"/>';
+        // the head has some thickness: a darker copy shifted "down" on screen shows the near flank
+        const lift = 0.05 * cp / sp / K, wx = f3(dir * 0.05 * sn * cp / sp / K), wy = f3(lift * cs);
+        const wall = '<g transform="translate(' + wx + " " + wy + ')" fill="#27341a" stroke="#121a0a" stroke-opacity="0.5" stroke-width="0.007" stroke-linejoin="round">' +
+          '<ellipse cx="-0.045" cy="-0.092" rx="0.06" ry="0.052"/><ellipse cx="-0.045" cy="0.092" rx="0.06" ry="0.052"/><path d="' + outlineD + '"/></g>' +
+          '<path d="' + outlineD + '" transform="translate(' + wx + " " + wy + ') scale(1.04 1.08)" fill="none" stroke="#f2fdff" stroke-opacity="0.45" stroke-width="0.008"/>';
+        const skin = grp({ 0: 0, 1: 0, 2: 1 }, wall + orbit(-1) + orbit(1) +
+          '<path d="' + outlineD + '" fill="url(#ctIsoCrocSkin)" stroke="#121a0a" stroke-opacity="0.55" stroke-width="0.008" stroke-linejoin="round"/>' +
+          blotch + brow(-1) + brow(1) + lip(1) + lip(-1) + bumps + scutes + ears + shine +
+          '<path d="' + outlineD + '" fill="url(#ctIsoCrocDeep)"/>' +
+          "");
+
+        // upright bumps: they sink below the waterline, fade, and bob a little
+        const domeAt = (x, y, inner) => {
+          const p = P(uS + dir * x * K, vC + y * K, Wz), rr = S * 0.09 * K;
+          return '<g transform="translate(' + r1(p[0]) + " " + r1(p[1]) + ')">' + grp({ 0: 0, 1: 1, 2: 1 },
+            '<ellipse rx="' + r1(rr * 1.3) + '" ry="' + r1(rr * 1.3 * sp) + '" fill="#06303f" opacity="0.22"/>' +
+            '<ellipse rx="' + r1(rr * 1.25) + '" ry="' + r1(rr * 1.25 * sp) + '" fill="none" stroke="#eafcff" stroke-width="0.8" opacity="0.28">' + anim("rx", r1(rr * 1.2) + ";" + r1(rr * 1.5), 2.8, x * 9) + anim("ry", r1(rr * 1.2 * sp) + ";" + r1(rr * 1.5 * sp), 2.8, x * 9) + "</ellipse>" +
+            '<g clip-path="url(#ctIsoCrocClip)"><g>' + stateMove(kf, { 0: "0 " + sinkPx, 1: "0 0", 2: "0 0" }) +
+            "<g>" + '<animateTransform attributeName="transform" type="translate" values="0 0;0 -0.8;0 0" dur="2.9s" begin="-' + f2(Math.abs(x * 7)) + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>' + inner + "</g></g></g>") + "</g>";
+        };
+        const domes = domeAt(-0.045, -0.084, eyeBump()) + domeAt(-0.045, 0.084, eyeBump()) + domeAt(0.435, 0, bossBump());
+
+        const planInner = murk + wake + rings + skin;
+        const mv = t0 > 0 ? 'values="0 0;0 0;' + dx + " " + dy + ";" + dx + " " + dy + '" keyTimes="0;' + f3(t0 / T) + ";" + f3((t0 + CROSS) / T) + ';1"'
+                          : 'values="0 0;' + dx + " " + dy + ";" + dx + " " + dy + '" keyTimes="0;' + f3(CROSS / T) + ';1"';
+        return "<g>" + '<animateTransform attributeName="transform" type="translate" ' + mv + ' dur="' + T + 's" repeatCount="indefinite"/>' +
+          decal(uS, vC, Wz, '<g transform="scale(' + (dir < 0 ? -K : K) + ' ' + K + ')">' + planInner + "</g>") + domes + "</g>";
+      };
+      croc = '<g pointer-events="none" clip-path="url(#ctIsoNoBridge)">' + crocInstance(1, 0, SPEC_E, 1.3, 5.3) + crocInstance(-1, CROSS + PAUSE, SPEC_W, 5.55, 1.55) + "</g>";
     }
 
     const defs =
-      '<defs>' +
+      '<defs>' + crocDefs +
       '<clipPath id="ctIsoCell"><rect x="0" y="0" width="1" height="1"/></clipPath>' +
       '<clipPath id="ctIsoNoBridge"><path clip-rule="evenodd" d="M' + r1(vb[0] - 50) + ' ' + r1(vb[1] - 50) + ' h' + r1(vb[2] + 100) + ' v' + r1(vb[3] + 100) + ' h' + r1(-vb[2] - 100) + ' Z M' + bridgeHull.map(p => r1(p[0]) + ' ' + r1(p[1])).join(' L') + ' Z"/></clipPath>' +
       '<linearGradient id="ctIsoSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bff3ea"/><stop offset="55%" stop-color="#5fc9c0"/><stop offset="100%" stop-color="#1d7f84"/></linearGradient>' +
